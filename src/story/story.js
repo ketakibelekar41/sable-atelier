@@ -19,7 +19,7 @@ export const CHAPTERS = [
   { id: 'mezzanine', at: 0.84, num: '06', kicker: 'Mezzanine', title: 'Above\nthe room.', body: 'The bedroom looks back over the double-height living space.' },
   { id: 'interior', at: 0.89, num: '07', kicker: 'Interior', title: 'Light, held\nin the room.', body: 'Living, hearth and kitchen share one volume, lit from within.' },
   { id: 'retreat', at: 0.912, num: '08', kicker: 'Retreat', title: 'A quiet corner,\nwith a view.', body: 'An oval stone tub under a halo mirror, and the woods at the window.' },
-  { id: 'end', at: 0.972, num: '09', kicker: 'Sable Atelier', title: 'From first line\nto last light.', body: 'Begin with a drawing. We will build the rest together.' },
+  { id: 'end', at: 0.972, num: '09', kicker: 'Royal Atelier', title: 'From first line\nto last light.', body: 'Begin with a drawing. We will build the rest together.' },
 ];
 
 export function stateAt(p) {

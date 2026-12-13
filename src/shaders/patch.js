@@ -38,12 +38,12 @@ float vn(vec2 p){
 }
 vec3 grade(vec3 c){
   float e = mix(0.95, 1.5, uLights);
-#ifdef SABLE_FURNITURE
+#ifdef Royal_FURNITURE
   e = mix(0.9, 1.08, uLights);   // furniture is already lit by real lights
 #endif
   vec3 tint = mix(vec3(0.86, 0.94, 1.06), vec3(1.0), uLights);
   // the stair hall has almost no baked light: lift it so the climb reads (east strip, south of the bath)
-#ifdef SABLE_FURNITURE
+#ifdef Royal_FURNITURE
   float hall = 0.0;
   float room = 0.0;
 #else
@@ -95,7 +95,7 @@ const BODY = /* glsl */ `
 `;
 
 export function patchMaterial(mat, opts = {}) {
-  if (opts.furniture) mat.defines = { ...(mat.defines || {}), SABLE_FURNITURE: '' }; // furniture is lit by real lights: no baked-hall lift
+  if (opts.furniture) mat.defines = { ...(mat.defines || {}), Royal_FURNITURE: '' }; // furniture is lit by real lights: no baked-hall lift
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, U);
     shader.vertexShader = 'varying vec3 vWPos;\n' + shader.vertexShader.replace(
@@ -107,7 +107,7 @@ export function patchMaterial(mat, opts = {}) {
       BODY + '\n#include <tonemapping_fragment>'
     );
   };
-  mat.customProgramCacheKey = () => (opts.furniture ? 'sable-patch-v1-f' : 'sable-patch-v1');
+  mat.customProgramCacheKey = () => (opts.furniture ? 'Royal-patch-v1-f' : 'Royal-patch-v1');
   mat.needsUpdate = true;
   return mat;
 }

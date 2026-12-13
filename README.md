@@ -1,4 +1,4 @@
-# SABLE Atelier — scroll-driven 3D architectural story
+# Royal Atelier — scroll-driven 3D architectural story
 
 Sketch → structure → realistic interior, rendered in real time with Three.js (no pre-rendered video).
 Everything is a pure function of scroll progress, so it scrubs forwards and backwards.
@@ -17,7 +17,7 @@ Query flags: `?q=low|medium|high` locks a quality tier · `?debug` shows the act
 ## Re-run the asset pipeline
 
 ```bash
-npm run optimize     # assets-src/SABLE-atelier-original.glb -> public/models/SABLE-atelier.glb
+npm run optimize     # assets-src/Royal-atelier-original.glb -> public/models/Royal-atelier.glb
 ```
 9.7 MB source -> 1.8 MB (WebP textures capped at 2048 px, Meshopt-compressed geometry, dedup/prune).
 
@@ -46,5 +46,5 @@ src/ui/Overlay.js      chapter copy, rail, loader
 ```
 
 ## Credits
-3D model "SABLE Atelier – Baked" by Amirchyk, CC BY 4.0 — https://sketchfab.com/3d-models/SABLE-atelier-baked-d2022d1750a542d186a6518fb4624cdc
+3D model "Royal Atelier – Baked" by Amirchyk, CC BY 4.0 — https://sketchfab.com/3d-models/Royal-atelier-baked-d2022d1750a542d186a6518fb4624cdc
 (attribution is shown in the page footer). Fonts: Cormorant Garamond, Inter (Google Fonts; system fallbacks are used offline).

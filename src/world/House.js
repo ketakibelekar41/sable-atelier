@@ -9,7 +9,7 @@ const SKIP_PATCH = /Woodtree|Privet|Treehorizon/;
 const LIGHT_NODES = /Cove diffuser|Pendant diffuser|Linen lampshade|Hearth grazing|Illuminated mirror|Frosted downlight|Shelf LED/;
 
 /**
- * Loads the SABLE Atelier GLB and prepares it for the scroll story:
+ * Loads the Royal Atelier GLB and prepares it for the scroll story:
  *  - baked surfaces become MeshBasicMaterial (their light is already in the texture,
  *    so scene lights must not double-light them)
  *  - every material gets the shared build/ink/materialise patch

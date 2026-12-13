@@ -168,7 +168,7 @@ export function makeAnnotations(res = 2048) {
   g.lineWidth = 2; g.strokeStyle = graphite; g.strokeRect(tx, ty, 5.2 * k, 1.5 * k);
   g.beginPath(); g.moveTo(tx, ty + 0.8 * k); g.lineTo(tx + 5.2 * k, ty + 0.8 * k); g.stroke();
   g.fillStyle = graphite; g.textAlign = 'left'; g.textBaseline = 'middle';
-  g.font = `600 ${0.36 * k}px ${serif}`; g.fillText('SABLE ATELIER', tx + 0.2 * k, ty + 0.4 * k);
+  g.font = `600 ${0.36 * k}px ${serif}`; g.fillText('Royal ATELIER', tx + 0.2 * k, ty + 0.4 * k);
   g.font = `400 ${0.24 * k}px ${sans}`; g.fillText('GROUND FLOOR PLAN  ·  1:50  ·  A-101  ·  REV C', tx + 0.2 * k, ty + 1.15 * k);
 
   const tex = new THREE.CanvasTexture(c);
