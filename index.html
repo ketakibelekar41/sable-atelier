@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>SABLE Atelier — From first line to last light</title>
+  <meta name="description" content="A scroll-driven WebGL story: an architectural sketch becomes a three-dimensional structure and then a realistic interior, rendered in real time with Three.js." />
+  <meta name="theme-color" content="#e7e2d6" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <canvas id="gl" aria-hidden="true"></canvas>
+
+  <header class="top">
+    <a class="mark" href="#" aria-label="SABLE Atelier">SABLE <i>Atelier</i></a>
+    <span class="tier" id="tier" hidden></span>
+  </header>
+
+  <section class="chapter" id="chapter" aria-live="polite">
+    <p class="kicker"><span id="c-num">01</span><span class="rule"></span><span id="c-kick">Plan</span></p>
+    <h1 id="c-title">Every room begins<br />as a line.</h1>
+    <p class="body" id="c-body"></p>
+    <a class="cta" id="cta" href="mailto:studio@example.com?subject=New%20project" tabindex="-1">Begin a project <span>→</span></a>
+  </section>
+
+  <nav class="rail" id="rail" aria-label="Chapters"></nav>
+
+  <div class="hint" id="hint"><span>Scroll</span><i></i></div>
+  <!-- <footer class="credit">3D model “SABLE Atelier – Baked” by <a href="https://sketchfab.com/3d-models/SABLE-atelier-baked-d2022d1750a542d186a6518fb4624cdc" target="_blank" rel="noopener">Amirchyk</a> · <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></footer> -->
+
+  <div class="loader" id="loader">
+    <div class="loader-inner">
+      <p class="loader-mark">SABLE <i>Atelier</i></p>
+      <div class="loader-line"><b id="loader-bar"></b></div>
+      <p class="loader-pct" id="loader-pct">0</p>
+    </div>
+  </div>
+
+  <div id="scroller" aria-hidden="true"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
