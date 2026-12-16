@@ -9,7 +9,7 @@ const SKIP_PATCH = /Woodtree|Privet|Treehorizon/;
 const LIGHT_NODES = /Cove diffuser|Pendant diffuser|Linen lampshade|Hearth grazing|Illuminated mirror|Frosted downlight|Shelf LED/;
 
 /**
- * Loads the Royal Atelier GLB and prepares it for the scroll story:
+ * Loads the Sable Atelier GLB and prepares it for the scroll story:
  *  - baked surfaces become MeshBasicMaterial (their light is already in the texture,
  *    so scene lights must not double-light them)
  *  - every material gets the shared build/ink/materialise patch
@@ -32,6 +32,8 @@ export class House {
     const scene = gltf.scene;
     this.root.add(scene);
     scene.updateMatrixWorld(true);
+
+    this._nudgeProps(scene);
 
     const swap = new Map();
     const treeMeshes = [];
@@ -77,9 +79,29 @@ export class House {
       pivot.updateMatrixWorld(true);
       pivot.attach(mesh);
       pivot.visible = false;
-      // keep the arrival corridor (south glazing) clear so the dolly never passes through foliage
-      const blocked = box.max.x > -3.2 && box.min.x < 3.8 && box.max.z > 0.2 && box.min.z < 22;
+      // keep the arrival corridor (south glazing + front door) clear so the dolly never passes through foliage
+      const blocked = box.max.x > -3.2 && box.min.x < 8.6 && box.max.z > 0.2 && box.min.z < 22;
       this.trees.push({ pivot, delay: (i * 0.618) % 1, blocked });
+    });
+
+    // bedside lamp shades: the shared 'Light' material is pure white; give these two a warm linen-lamp colour of their own
+    scene.updateMatrixWorld(true);
+    const lampMat = new Map();
+    scene.traverse((o) => {
+      if (!o.isMesh || !/Surface-005-Light/.test(o.material.name)) return;
+      const c = box.setFromObject(o).getCenter(new THREE.Vector3());
+      const sz = box.getSize(new THREE.Vector3());
+      if (sz.x > 0.4 || sz.y > 0.4 || c.y < 4.3 || c.y > 4.8 || c.z > -10.6 || c.z < -11.3 || c.x < -2.2 || c.x > 1.6) return;
+      const src = o.material;
+      if (!lampMat.has(src)) {
+        const m = src.clone();
+        m.emissive.set('#ff9d4a');
+        if (src.color) m.color.set('#ffb468');
+        lampMat.set(src, m);
+        this.materials.add(m);
+        this.emissive.push({ mat: m, base: 0.8 * Math.max(src.emissiveIntensity ?? 1, 1) });
+      }
+      o.material = lampMat.get(src);
     });
 
     this.emissive.forEach(({ mat }) => { mat.transparent = false; });
@@ -138,12 +160,44 @@ void main(){
     this.root.add(this.lines);
   }
 
+  /**
+   * Small layout fixes on props that are baked into the shared meshes.
+   * The baked coffee-table book (x 0.03..0.41, overlapping the brass cups) is buried in the table top; world/Furniture.js places real books instead.
+   */
+  _nudgeProps(scene) {
+    const FIX = [
+      { lo: [0.02, 0.355, -3.87], hi: [0.43, 0.44, -3.55], d: [0, -0.16, 0] },
+      { lo: [-0.02, 0.34, -3.77], hi: [0.12, 0.47, -3.59], d: [0, -0.22, 0] },   // the cup nearest the books (brass + its baked candle): removed   // sunk into the stone: replaced by the book model (Furniture 'books')
+    ];
+    const v = new THREE.Vector3(), inv = new THREE.Matrix4();
+    scene.traverse((o) => {
+      if (!o.isMesh || !/Baked-light|Morax-polished-Brass/.test(o.material?.name || '')) return;
+      const pos = o.geometry.attributes.position;
+      inv.copy(o.matrixWorld).invert();
+      let moved = false;
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+        for (const f of FIX) {
+          if (v.x >= f.lo[0] && v.x <= f.hi[0] && v.y >= f.lo[1] && v.y <= f.hi[1] && v.z >= f.lo[2] && v.z <= f.hi[2]) {
+            v.x += f.d[0]; v.y += f.d[1]; v.z += f.d[2];
+            v.applyMatrix4(inv);
+            pos.setXYZ(i, v.x, v.y, v.z);
+            moved = true;
+            break;
+          }
+        }
+      }
+      if (moved) { pos.needsUpdate = true; o.geometry.computeBoundingSphere(); o.geometry.computeBoundingBox(); }
+    });
+  }
+
   /** Called every frame with story state. */
   update(S) {
     // trees grow outwards from the house, staggered
     const ease = (t) => 1 - Math.pow(1 - t, 3);
     for (const { pivot, delay, blocked } of this.trees) {
       if (blocked) { pivot.visible = false; continue; }
+      if (this.hideBillboards && pivot.position.y < 0.5) { pivot.visible = false; continue; }   // leafy billboards only; the bare 'Privet' trees (raised, y>0.5) stay   // replaced by 3D models (world/Trees.js)
       const k = ease(THREE.MathUtils.clamp((S.trees - delay * 0.55) / 0.45, 0, 1));
       pivot.visible = k > 0.001;
       pivot.scale.setScalar(Math.max(k, 0.0001));

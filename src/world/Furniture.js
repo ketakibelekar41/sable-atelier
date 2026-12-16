@@ -16,12 +16,15 @@ const SPEC = [
   { name: 'lamp',     url: 'models/furniture/floorLamp.glb',   fit: ['y', 1.65], pos: [7.65, -0.4],  rotY: 0, glow: { 'White.004': '#ffc880' } },
   { name: 'pendants', url: 'models/furniture/pendants.glb',    fit: ['y', 2.8],  pos: [6.55, -3.0],  y: 6.55, anchor: 'top', rotY: 0, glow: { 'Light.003': '#ffd29a' } },
   // ---- upstairs room at the top of the stairs (floor y = 3.59, ceiling 6.6; x 4.1-7.9, z -11.9..-6.9) ----
-  { name: 'sofaUp',     url: 'models/furniture/sofa.glb',      fit: ['x', 1.8],  pos: [7.3, -9.3],   y: 3.59, rotY: -Math.PI / 2 - 0.12 },
+  { name: 'rugUp',      url: 'models/furniture/rug.glb',       fit: ['x', 3.0],  pos: [6.15, -9.55], y: 3.592, rotY: 0, noBlob: true, tint: 2.1 },   // area rug under the seating group
+  { name: 'sofaUp',     url: 'models/furniture/sofa.glb',      fit: ['x', 1.8],  pos: [7.3, -9.3],   y: 3.59, rotY: -Math.PI / 2 - 0.12, shade: { min: 0.5, h: 0.85 }, blobK: 1.0 },
   { name: 'armchairUp', url: 'models/furniture/armchair.glb',  fit: ['y', 0.92], pos: [5.45, -10.3], y: 3.59, rotY: 1.13 },
   { name: 'lampUp',     url: 'models/furniture/floorLamp.glb', fit: ['y', 1.65], pos: [7.5, -10.75], y: 3.59, rotY: 0, glow: { 'White.004': '#ffc880' } },
-  { name: 'shelfUp',    url: 'models/furniture/shelf.glb',     fit: ['y', 2.75], pos: [5.7, -11.55], y: 3.59, rotY: 0 },
+  { name: 'shelfUp',    url: 'models/furniture/shelf.glb',     fit: ['y', 2.75], pos: [5.7, -11.55], y: 3.59, rotY: 0, shade: { min: 0.45, h: 2.75, top: 0.2 }, blobK: 1.0 },
   { name: 'plantUp',    url: 'models/furniture/plant.glb',     fit: ['y', 1.6],  pos: [7.35, -11.3], y: 3.59, rotY: 2.0 },
   { name: 'pendantsUp', url: 'models/furniture/pendants.glb',  fit: ['y', 1.3],  pos: [6.3, -9.6],   y: 6.55, anchor: 'top', rotY: 0.4, glow: { 'Light.003': '#ffd29a' } },
+  // ---- living-room coffee table (top y ~0.36; brass cups sit at x -0.28..0.10, z -3.7): a small stack of real books ----
+  { name: 'books',    url: 'models/furniture/books.glb',       fit: ['x', 0.285], pos: [0.22, -3.71], y: 0.36, rotY: Math.PI / 2, noBlob: true },   // long edge along the table, filling the old book's footprint
   { name: 'lounger',  url: 'models/furniture/Rest_Chairs.glb', fit: ['z', 1.95], pos: [1.3, 4.0],    rotY: Math.PI / 2 - 0.3 },
 ];
 
@@ -67,8 +70,8 @@ export class Furniture {
     wrap.add(holder);
     // soft contact shadow so floor pieces sit on the ground instead of floating
     let blob = null;
-    if (s.anchor !== 'top') {
-      const bw = (box.max.x - box.min.x) * 1.45, bd = (box.max.z - box.min.z) * 1.45;
+    if (s.anchor !== 'top' && !s.noBlob) {
+      const bk = s.blobK ?? 1.45, bw = (box.max.x - box.min.x) * 1.45 * bk / 1.0, bd = (box.max.z - box.min.z) * 1.45 * bk / 1.0;
       blob = new THREE.Mesh(
         new THREE.PlaneGeometry(bw, bd),
         new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
@@ -88,9 +91,21 @@ export class Furniture {
         const nm = m.name || '';
         const glow = s.glow && s.glow[nm];
         m.side = THREE.FrontSide;
-        m.color.multiplyScalar(0.72);   // sit in the same dark palette as the baked rooms
+        m.color.multiplyScalar(0.72 * (s.tint ?? 1));   // sit in the same dark palette as the baked rooms
         if (glow) { m.emissive = new THREE.Color(glow); m.emissiveIntensity = 0; glows.push(m); }
         patchMaterial(m, { furniture: true });
+        if (s.shade) {
+          // ambient occlusion toward the floor (and a touch under the ceiling): the baked-in studio lighting of the GLB is too flat
+          const prev = m.onBeforeCompile, y0 = (s.y ?? 0).toFixed(3), sh0 = s.shade;
+          m.onBeforeCompile = (sh) => {
+            prev(sh);
+            sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+              { float hh = clamp((vWPos.y - ${y0}) / ${sh0.h.toFixed(2)}, 0.0, 1.0);
+                float occ = mix(${sh0.min.toFixed(2)}, 1.0, smoothstep(0.0, 0.8, hh)) * (1.0 - ${(sh0.top ?? 0).toFixed(2)} * smoothstep(0.65, 1.0, hh));
+                diffuseColor.rgb *= occ; }`);
+          };
+          m.customProgramCacheKey = () => 'sable-patch-v1-f-shade-' + s.name;
+        }
       });
       o.frustumCulled = true;
     });

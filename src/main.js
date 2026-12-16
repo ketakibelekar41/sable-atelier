@@ -6,6 +6,8 @@ import { House } from './world/House.js';
 import { Blueprint, bakePlan, makeAnnotations } from './world/Blueprint.js';
 import { Tools } from './world/Tools.js';
 import { Door } from './world/Door.js';
+import { Trees } from './world/Trees.js';
+import { Mirror } from './world/Mirror.js';
 import { Furniture } from './world/Furniture.js';
 import { stateAt, cameraAt, backgroundAt } from './story/story.js';
 import { Overlay, Loader } from './ui/Overlay.js';
@@ -43,7 +45,10 @@ async function boot() {
   const tools = await Tools.create();
   const furniture = await Furniture.create();
   const door = await Door.create();
-  engine.scene.add(blueprint.group, tools.group, furniture.group, door.group);
+  const trees = await Trees.create(house);
+  house.hideBillboards = true;
+  const mirror = Mirror.create(house);
+  engine.scene.add(blueprint.group, tools.group, furniture.group, door.group, trees.group, mirror.group);
 
   // pre-compile every program (incl. composer) behind the loader to avoid first-scroll hitches
   engine.camera.position.set(2, 27, -5);
@@ -52,10 +57,10 @@ async function boot() {
   engine.render();
 
   await loader.done();
-  start({ house, blueprint, tools, furniture, door });
+  start({ house, blueprint, tools, furniture, door, trees, mirror });
 }
 
-function start({ house, blueprint, tools, furniture, door }) {
+function start({ house, blueprint, tools, furniture, door, trees, mirror }) {
   const bg = new THREE.Color();
   const mouse = { x: 0, y: 0, sx: 0, sy: 0 };
   let pointerDirty = true;
@@ -114,6 +119,8 @@ function start({ house, blueprint, tools, furniture, door }) {
     tools.update(S, now / 1000);
     furniture.update(S);
     door.update(S);
+    trees.update(S);
+    mirror.update(p);
     engine.scene.background = backgroundAt(S, bg);
 
     // camera: authored spline + eased pointer parallax
@@ -140,7 +147,7 @@ function start({ house, blueprint, tools, furniture, door }) {
   gsap.ticker.add(frame);
   if (DEBUG) { window.__house = house; window.__tools = tools; window.__engine = engine; window.__THREE = THREE; }
   window.__ready = true;
-  window.addEventListener('pagehide', () => { house.dispose(); blueprint.dispose(); tools.dispose(); furniture.dispose(); door.dispose(); engine.dispose(); });
+  window.addEventListener('pagehide', () => { house.dispose(); blueprint.dispose(); tools.dispose(); furniture.dispose(); door.dispose(); trees.dispose(); mirror.dispose(); engine.dispose(); });
 }
 
 boot().catch((e) => { console.error(e); document.getElementById('loader-pct').textContent = 'error'; });
