@@ -34,7 +34,7 @@ function blobTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const g = c.getContext('2d');
   const r = g.createRadialGradient(64, 64, 6, 64, 64, 62);
-  r.addColorStop(0, 'rgba(0,0,0,1)'); r.addColorStop(0.5, 'rgba(0,0,0,0.6)'); r.addColorStop(1, 'rgba(0,0,0,0)');
+  r.addColorStop(0, 'rgba(0,0,0,1)'); r.addColorStop(0.35, 'rgba(0,0,0,0.82)'); r.addColorStop(0.7, 'rgba(0,0,0,0.28)'); r.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = r; g.fillRect(0, 0, 128, 128);
   _blobTex = new THREE.CanvasTexture(c);
   return _blobTex;
@@ -77,7 +77,7 @@ export class Furniture {
         new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
       );
       blob.rotation.x = -Math.PI / 2;
-      blob.position.y = 0.012;
+      blob.position.y = (s.y ?? 0) > 3 ? 0.05 : 0.012;   // upstairs: sit above the rug pile so the shadows aren't buried
       blob.renderOrder = 1;
       wrap.add(blob);
     }

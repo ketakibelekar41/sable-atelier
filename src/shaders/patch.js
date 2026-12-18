@@ -220,18 +220,25 @@ vec3 envFx(vec3 c, vec3 n){
   float vein2 = pow(1.0 - abs(2.0 * vn(q * 9.0 + 3.0 * w + 17.0) - 1.0), 10.0);
   float fine = vn(q * 90.0) * 0.5 + vn(q * 210.0) * 0.5;
   vec3 m = c * (0.88 + 0.30 * (fine - 0.5) * 2.0 * 0.5 + 0.0);
-  m = mix(m, m * 0.72, vein * 0.35);                                  // dark veins
-  m += vec3(0.10, 0.082, 0.062) * vein2 * 0.18;                       // thin pale veins
+  m = mix(m, m * 0.85, vein * 0.18);                                  // dark veins
+  m += vec3(0.10, 0.082, 0.062) * vein2 * 0.0;                       // thin pale veins
   float polish = pow(max(dot(R, normalize(vec3(-0.9, 0.35, 0.35))), 0.0), 10.0);
   m += vec3(0.10, 0.09, 0.08) * polish * (0.4 + 0.6 * lit);           // polished stone catches the window light
   c = mix(c, m, marble);
   // screen: deep glossy black glass, faint diagonal window reflection, bright thin bezel
   vec2 sp = vec2(P.z + 3.5, y - 1.85);
-  float diag = smoothstep(0.35, 0.0, abs(sp.x * 0.55 + sp.y * 0.9 - 0.25));
-  float soft = smoothstep(-1.2, 1.0, sp.x * 0.5 - sp.y * 0.4);
-  vec3 glass = vec3(0.012, 0.016, 0.022) + vec3(0.10, 0.12, 0.14) * diag * 0.45 + vec3(0.025, 0.03, 0.036) * soft;
-  glass += vec3(0.05, 0.055, 0.06) * pow(1.0 - abs(dot(n, V)), 3.0);
-  glass += vec3(0.07, 0.08, 0.09) * pow(max(dot(R, normalize(vec3(-0.9, 0.4, 0.2))), 0.0), 40.0);
+  // switched-off OLED/LCD: near-neutral black glass; what you see is reflection only (window bands + lit room + dust), view dependent
+  float rw = dot(R, normalize(vec3(-0.80, 0.30, 0.45)));
+  float band1 = smoothstep(0.10, 0.0, abs(sp.x * 0.62 + sp.y * 0.78 - 0.10));
+  float band2 = smoothstep(0.035, 0.0, abs(sp.x * 0.62 + sp.y * 0.78 + 0.36));
+  float roomGlow = smoothstep(0.55, -0.55, sp.y);                       // lit floor / room reflected in the lower half
+  vec3 glass = vec3(0.0055, 0.0060, 0.0070);
+  glass += vec3(0.150, 0.158, 0.168) * band1 * 0.30 * (0.5 + 0.5 * smoothstep(-0.2, 0.9, rw));
+  glass += vec3(0.140, 0.145, 0.150) * band2 * 0.22;
+  glass += vec3(0.034, 0.028, 0.022) * roomGlow * (0.4 + 0.6 * lit);
+  glass += vec3(0.030, 0.032, 0.034) * pow(1.0 - abs(dot(n, V)), 3.0);
+  glass += vec3(0.0045) * (vn(sp * 520.0) * 0.6 + vn(sp * 130.0) * 0.4);   // fingerprints / dust
+  float edge = max(smoothstep(0.0, 0.02, 1.0 - abs(sp.y) * 0.0), 0.0);
   c = mix(c, glass, screen);
 
   // ---- floors: micro grain + glossy reflection of the ceiling light strips and windows
@@ -289,6 +296,22 @@ vec3 vanityFx(vec3 c, vec3 n){
   // dark crevice under the counter top and against the wall
   float under = (1.0 - smoothstep(0.0, 0.5, dCtr)) * step(P.y, 0.85) * (1.0 - smoothstep(0.1, 0.8, P.y));
   o *= 1.0 - 0.45 * under;
+  // --- basin on the counter top: the bake paints it the same white as the stone, so draw its depth: dark rim line, shaded inner wall, drain, faucet shadow
+  float top = step(0.7, n.y) * step(0.78, P.y) * step(P.y, 0.97) * step(7.36, P.x) * step(P.x, 8.06) * step(-4.4, P.z) * step(P.z, -2.6);
+  vec2 bq = (p - vec2(7.68, -3.66)) / vec2(0.19, 0.30);
+  float bd = length(bq);
+  float lipLine = smoothstep(0.80, 0.97, bd) * (1.0 - smoothstep(1.0, 1.10, bd));          // thin dark seam where bowl meets stone
+  float outerSh = smoothstep(1.28, 1.0, bd) * smoothstep(0.92, 1.02, bd);                   // soft contact shadow just outside the lip
+  float wall = (1.0 - smoothstep(0.0, 0.95, bd));                                           // inside the bowl
+  float lightSide = clamp(0.5 - 0.5 * dot(normalize(bq + vec2(1e-4)), normalize(vec2(-0.6, 0.8))), 0.0, 1.0);   // basin wall facing away from the light is darker
+  float bowl = top * (1.0 - smoothstep(0.96, 1.04, bd));
+  vec3 stone = o * (0.90 - 0.10 * (1.0 - smoothstep(0.55, 1.0, lum)));
+  o = mix(o, stone, top);                                                                    // calm the stone top
+  o = mix(o, o * (0.78 - 0.20 * smoothstep(0.35, 0.95, bd) * lightSide - 0.12 * (1.0 - smoothstep(0.0, 0.5, bd))), bowl);   // dished bowl, darkest at the rim wall away from the light
+  o *= 1.0 - top * (0.55 * lipLine + 0.30 * outerSh);
+  o = mix(o, vec3(0.045, 0.040, 0.036), top * (1.0 - smoothstep(0.05, 0.10, length(p - vec2(7.68, -3.66)))) * 0.9);   // drain
+  float fs = length((p - vec2(7.90, -3.72)) / vec2(0.13, 0.07));                              // faucet base + its short shadow on the stone
+  o *= 1.0 - top * 0.35 * (1.0 - smoothstep(0.3, 1.2, fs));
   return o * ao;
 }
 

@@ -35,7 +35,7 @@ async function boot() {
   await Promise.all([document.fonts?.ready, document.fonts?.load('500 20px "Cormorant Garamond"'), document.fonts?.load('500 20px "Inter"')].filter(Boolean)).catch(() => {});
 
   const house = new House();
-  await house.load('./models/sable-atelier.glb', (f) => loader.set(0.05 + f * 0.8));
+  await house.load('./models/royal-atelier.glb', (f) => loader.set(0.05 + f * 0.8));
   loader.set(0.9);
   engine.scene.add(house.root);
 
