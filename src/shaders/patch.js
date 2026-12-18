@@ -34,7 +34,10 @@ uniform vec2 uCenter;
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p){
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+  float n = mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+  // anti-alias: once a noise cell shrinks below ~2 pixels (distance, glancing angles) fade it to its mean, so fine grain never shimmers or reads as film grain
+  float cell = max(fwidth(p.x), fwidth(p.y));
+  return mix(0.5, n, 1.0 - smoothstep(0.85, 2.2, cell));
 }
 vec3 grade(vec3 c){
   float e = mix(0.95, 1.5, uLights);
@@ -178,7 +181,7 @@ vec3 bedFx(vec3 c, vec3 n){
   vec3 V = normalize(cameraPosition - vWPos);
   float fres = pow(1.0 - abs(dot(n, V)), 2.2);
   // woven fabric: two crossing fine weaves + broad soft folds
-  float weave = vn(vec2(p.x * 220.0, p.y * 38.0 + y * 90.0)) * 0.5 + vn(vec2(p.x * 38.0 + y * 90.0, p.y * 220.0)) * 0.5;
+  float weave = vn(vec2(p.x * 220.0, p.y * 38.0)) * 0.5 + vn(vec2(p.x * 38.0, p.y * 220.0)) * 0.5;
   float fold = vn(vec2(p.x * 3.2 + y * 1.7, p.y * 4.1)) * 0.6 + vn(vec2(p.x * 9.0, p.y * 8.0 + y * 6.0)) * 0.4;
   vec3 o = c;
   o *= 1.0 + ((weave - 0.5) * 0.20 + (fold - 0.5) * 0.30) * onObj;

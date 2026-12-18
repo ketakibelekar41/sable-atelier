@@ -84,6 +84,37 @@ export class House {
       this.trees.push({ pivot, delay: (i * 0.618) % 1, blocked });
     });
 
+    // facade glass: reflect the sky, sun and garden (procedural environment, view-dependent fresnel) instead of a flat tinted pane
+    if (this.glass && this.glass.isMeshStandardMaterial) {
+      const g = this.glass;
+      // clear float glass: the baked material uses roughness-blurred transmission, which reads as frosted, grainy plastic
+      g.transmission = 0; g.roughness = 0.02; g.metalness = 0; g.ior = 1.5; g.envMapIntensity = 0;
+      g.transparent = true; g.depthWrite = false;
+      const prev = g.onBeforeCompile;
+      g.onBeforeCompile = (sh, r) => {
+        prev?.call(g, sh, r);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `
+          {
+            vec3 Vv = normalize(vViewPosition);
+            vec3 Rw = inverseTransformDirection(reflect(-Vv, normalize(normal)), viewMatrix);
+            float ndv = max(dot(normalize(normal), Vv), 0.0);
+            float F = 0.04 + 0.96 * pow(1.0 - ndv, 5.0);
+            float h = Rw.y;
+            vec3 sky = mix(vec3(0.80, 0.84, 0.86), vec3(0.46, 0.63, 0.84), smoothstep(0.0, 0.75, h));
+            sky += vec3(1.0, 0.95, 0.85) * pow(max(dot(Rw, normalize(vec3(-0.45, 0.8, 0.42))), 0.0), 220.0) * 1.4;
+            vec3 ground = mix(vec3(0.16, 0.22, 0.13), vec3(0.04, 0.06, 0.04), smoothstep(0.0, -0.5, h));
+            float tree = smoothstep(0.0, 0.03, h) * (1.0 - smoothstep(0.03, 0.14, h));                 // distant treeline band
+            vec3 env = mix(ground, sky, smoothstep(-0.03, 0.04, h));
+            env = mix(env, vec3(0.20, 0.27, 0.16), tree * 0.55);
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, env, clamp(F * 1.1, 0.0, 1.0));
+            gl_FragColor.a = clamp(gl_FragColor.a + F * 0.9, 0.0, 1.0);
+          }
+          #include <dithering_fragment>`);
+      };
+      g.customProgramCacheKey = () => 'sable-glass-refl-v2';
+      g.needsUpdate = true;
+    }
+
     // bedside lamp shades: the shared 'Light' material is pure white; give these two a warm linen-lamp colour of their own
     scene.updateMatrixWorld(true);
     const lampMat = new Map();
@@ -206,7 +237,7 @@ void main(){
       m.opacity = S.horizon;
       m.visible = S.horizon > 0.001;
     }
-    if (this.glass) this.glass.opacity = THREE.MathUtils.lerp(0.35, 0.1, S.interior);
+    if (this.glass) this.glass.opacity = THREE.MathUtils.lerp(0.20, 0.06, S.interior);
     const on = THREE.MathUtils.smoothstep(S.lights, 0, 1);
     for (const { mat, base } of this.emissive) {
       mat.emissiveIntensity = THREE.MathUtils.lerp(0.08, base * 2.2, on);
