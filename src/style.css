@@ -15,9 +15,7 @@ body { font-family: var(--sans); color: var(--ink); background: var(--paper); ov
 #gl { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; }
 #scroller { height: 1500vh; pointer-events: none; }
 
-/* Edge glow (start page only). Light cannot glow on white paper, so the edges are first dimmed with a soft dark vignette and a thin
-   black-and-gold neon rim (hard core + soft halo) sits on top of it. Rim colours turn with the pointer, like a light leak.
-   Strength (--glow) fades out as soon as you scroll; --hx/--hy/--rot/--hot are driven from Overlay.js. */
+
 .glow { position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: var(--glow, 0); overflow: hidden; }
 .g-dark, .g-neon { position: absolute; inset: 0; overflow: hidden; }
 .g-dark { background: rgba(12, 9, 5, .55);
